@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+    .plot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 20px; }
+    .plot-card { background: #0d0d0d; border: 1px solid #1a1a1a; border-radius: 15px; padding: 25px; transition: 0.3s; }
+    .plot-card:hover { border-color: #22c55e; }
+    .status-badge { padding: 4px 10px; border-radius: 5px; font-size: 0.7rem; font-weight: bold; float: right; }
+    .verified { background: rgba(34, 197, 94, 0.1); color: #22c55e; }
+    .pending { background: rgba(234, 179, 8, 0.1); color: #eab308; }
+    .nut-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 15px 0; background: #050505; padding: 10px; border-radius: 8px; }
+    .nut-item { text-align: center; font-size: 0.8rem; }
+    .nut-item small { color: #444; display: block; }
+    .agro-lab { border-top: 1px solid #222; padding-top: 15px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .lab-field { width: 100%; padding: 8px; background: #000; border: 1px solid #333; color: #22c55e; border-radius: 5px; font-size: 0.75rem; }
+    .reg-btn { background: #22c55e; color: black; border: none; padding: 10px; border-radius: 5px; font-weight: bold; cursor: pointer; }
+</style>
+
+<h1>🌱 Plot Registry & Soil Lab</h1>
+
+{% if session.role == 'farmer' %}
+<div style="background:#0d0d0d; padding:20px; border-radius:10px; border:1px solid #22c55e; display:flex; gap:10px; margin-bottom:20px;">
+    <input type="text" id="pName" class="lab-field" placeholder="Plot Name">
+    <input type="text" id="cType" class="lab-field" placeholder="Crop Type">
+    <button class="reg-btn" style="padding:0 20px;" onclick="registerPlot()">Register</button>
+</div>
+{% endif %}
+
+<div class="plot-grid">
+    {% for plot in plots %}
+    <div class="plot-card">
+        <span class="status-badge {{ 'verified' if plot.status == 'Verified' else 'pending' }}">{{ plot.status }}</span>
+        <h3>{{ plot.plot_name }}</h3>
+        <p style="color:#555; font-size:0.8rem;">Crop: {{ plot.crop }}</p>
+
+        <div class="nut-grid">
+            <div class="nut-item"><small>pH</small><b>{{ plot.ph_level }}</b></div>
+            <div class="nut-item"><small>N</small><b>{{ plot.n }}</b></div>
+            <div class="nut-item"><small>P</small><b>{{ plot.p }}</b></div>
+            <div class="nut-item"><small>K</small><b>{{ plot.k }}</b></div>
+        </div>
+
+        {% if session.role == 'agro' and plot.status != 'Verified' %}
+        <div class="agro-lab">
+            <input type="number" step="0.1" id="ph_{{plot._id}}" class="lab-field" placeholder="pH">
+            <input type="number" id="m_{{plot._id}}" class="lab-field" placeholder="M%">
+            <input type="number" id="n_{{plot._id}}" class="lab-field" placeholder="N">
+            <input type="number" id="p_{{plot._id}}" class="lab-field" placeholder="P">
+            <input type="number" id="k_{{plot._id}}" class="lab-field" placeholder="K">
+            <button class="reg-btn" onclick="verifyPlot('{{plot._id}}')">Verify Lab Report</button>
+        </div>
+        {% endif %}
+    </div>
+    {% endfor %}
+</div>
+
+<script>
+async function registerPlot() {
+    const name = document.getElementById('pName').value;
+    const crop = document.getElementById('cType').value;
+    const res = await fetch('/register-plot', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({name: name, crop: crop})
+    });
+    if(res.ok) location.reload();
+}
+
+async function verifyPlot(pid) {
+    const data = {
+        plot_id: pid,
+        ph: document.getElementById('ph_'+pid).value,
+        moisture: document.getElementById('m_'+pid).value,
+        n: document.getElementById('n_'+pid).value,
+        p: document.getElementById('p_'+pid).value,
+        k: document.getElementById('k_'+pid).value
+    };
+    const res = await fetch('/update-lab-report', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(data)
+    });
+    const result = await res.json();
+    if(result.success) { location.reload(); } 
+    else { alert("⚠️ Validation Error: " + result.msg); }
+}
+</script>
+{% endblock %}

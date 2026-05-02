@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+    .history-card { 
+        background: #0d0d0d; border: 1px solid #1a1a1a; 
+        border-radius: 20px; padding: 35px; margin-top: 20px; 
+    }
+    table { width: 100%; border-collapse: collapse; margin-top: 25px; }
+    th { text-align: left; color: #444; font-size: 0.75rem; text-transform: uppercase; padding: 15px; border-bottom: 1px solid #222; }
+    td { padding: 18px 15px; border-bottom: 1px solid #111; font-size: 0.95rem; color: #ccc; }
+    
+    /* Diagnosis Pills */
+    .diag-pill { padding: 5px 12px; border-radius: 6px; font-size: 0.75rem; font-weight: 800; text-transform: capitalize; }
+    .early-blight { background: rgba(249, 115, 22, 0.1); color: #f97316; }
+    .late-blight { background: rgba(239, 68, 68, 0.1); color: #ef4444; }
+    .healthy { background: rgba(34, 197, 94, 0.1); color: #22c55e; }
+
+    /* Delete Button */
+    .delete-btn { 
+        background: none; border: none; color: #333; cursor: pointer; 
+        font-size: 1.1rem; transition: 0.3s; 
+    }
+    .delete-btn:hover { color: #ef4444; transform: scale(1.2); }
+
+    /* Excel Button */
+    .excel-btn {
+        background: #22c55e; color: #000; border: none; 
+        padding: 8px 18px; border-radius: 8px; font-weight: 800; 
+        font-size: 0.8rem; cursor: pointer; display: flex; 
+        align-items: center; gap: 8px; text-decoration: none;
+        transition: 0.3s;
+    }
+    .excel-btn:hover { background: #1eb050; transform: translateY(-2px); box-shadow: 0 5px 15px rgba(34, 197, 94, 0.2); }
+
+    /* Row Animation */
+    .row-fade-out { opacity: 0; transform: translateX(30px); transition: 0.5s ease; }
+</style>
+
+<div class="history-card">
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+        <div>
+            <h2 style="margin:0;"><i class="fas fa-history" style="color:#22c55e; margin-right:12px;"></i> Specimen History Log</h2>
+            <p style="color:#555; font-size:0.85rem; margin-top:5px;">Review and manage your neural pathology records.</p>
+        </div>
+        
+        <div style="display: flex; gap: 15px; align-items: center;">
+            <a href="/export-excel" class="excel-btn">
+                <i class="fas fa-file-excel"></i> Export to Excel
+            </a>
+            
+            <div style="color: #22c55e; font-size: 0.8rem; font-weight: bold; background: rgba(34, 197, 94, 0.05); padding: 8px 15px; border-radius: 8px; border: 1px solid rgba(34, 197, 94, 0.1);">
+                Total Scans: {{ logs|length }}
+            </div>
+        </div>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Date & Time</th>
+                <th>Diagnosis</th>
+                <th>Confidence</th>
+                <th style="text-align: right;">Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for log in logs %}
+            <tr id="row-{{ log._id }}">
+                <td style="color: #666;">{{ log.timestamp }}</td>
+                <td>
+                    <span class="diag-pill {{ log.class.lower().replace(' ', '-') }}">
+                        {{ log.class }}
+                    </span>
+                </td>
+                <td style="color: #22c55e; font-weight: 900;">{{ log.confidence }}%</td>
+                <td style="text-align: right;">
+                    <button class="delete-btn" onclick="handleDelete('{{ log._id }}')" title="Delete Record">
+                        <i class="fas fa-trash-alt"></i>
+                    </button>
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" style="text-align:center; padding:60px; color:#444;">No records found.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<script>
+async function handleDelete(logId) {
+    if (confirm("Are you sure you want to delete this record?")) {
+        try {
+            const response = await fetch(`/delete_history/${logId}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' }
+            });
+            
+            const data = await response.json();
+            
+            if (data.success) {
+                const row = document.getElementById(`row-${logId}`);
+                row.classList.add('row-fade-out'); 
+                setTimeout(() => row.remove(), 500);
+            } else {
+                alert("Error: " + data.error);
+            }
+        } catch (err) {
+            alert("An error occurred while deleting the record.");
+        }
+    }
+}
+</script>
+{% endblock %}

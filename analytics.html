@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+{% block content %}
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+    .analytics-container { max-width: 1200px; margin: auto; }
+    
+    .charts-grid { 
+        display: grid; 
+        grid-template-columns: 1fr 1fr; 
+        gap: 25px; 
+        margin-top: 25px; 
+    }
+
+    .chart-card {
+        background: #111;
+        padding: 25px;
+        border-radius: 12px;
+        border: 1px solid #222;
+        transition: 0.3s;
+    }
+
+    .chart-card:hover { border-color: #22c55e; }
+
+    .chart-card h3 { margin-top: 0; font-size: 1rem; color: #eee; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
+
+    .latency-item {
+        display: flex;
+        justify-content: space-between;
+        padding: 12px 0;
+        border-bottom: 1px solid #222;
+        font-size: 0.9rem;
+    }
+
+    .latency-val { color: #22c55e; font-weight: bold; }
+    
+    .glass-card {
+        background: rgba(34, 197, 94, 0.05);
+        border: 1px dashed #22c55e;
+        padding: 15px;
+        border-radius: 8px;
+        margin-top: 20px;
+        font-size: 0.8rem;
+        color: #22c55e;
+    }
+</style>
+
+<div class="analytics-container">
+    <div class="header-section">
+        <h1>📈 Advanced Analytics</h1>
+        <p style="color: #666;">Neural engine performance and environmental sustainability metrics.</p>
+    </div>
+
+    <div class="charts-grid">
+        <div class="chart-card">
+            <h3><i class="fas fa-chart-pie"></i> Class Distribution</h3>
+            <div style="height: 250px;"><canvas id="classDistChart"></canvas></div>
+        </div>
+        <div class="chart-card">
+            <h3><i class="fas fa-chart-bar"></i> Model Confidence per Class</h3>
+            <div style="height: 250px;"><canvas id="confCompChart"></canvas></div>
+        </div>
+    </div>
+
+    <div class="charts-grid" style="grid-template-columns: 1.2fr 1fr;">
+        <div class="chart-card">
+            <h3><i class="fas fa-leaf"></i> Green AI: Energy vs. Accuracy</h3>
+            <p style="font-size: 0.75rem; color: #555; margin-bottom: 15px;">Tracking the eco-efficiency of the CNN inference engine.</p>
+            <div style="height: 250px;"><canvas id="greenAiChart"></canvas></div>
+        </div>
+        
+        <div class="chart-card">
+            <h3><i class="fas fa-microchip"></i> Neural Engine Latency</h3>
+            <div style="margin-top: 10px;">
+                <div class="latency-item">
+                    <span style="color: #888;">Average Inference</span>
+                    <span class="latency-val">142ms</span>
+                </div>
+                <div class="latency-item">
+                    <span style="color: #888;">Peak CPU Load</span>
+                    <span class="latency-val" style="color: #ef4444;">42%</span>
+                </div>
+                <div class="latency-item">
+                    <span style="color: #888;">Hardware Cache</span>
+                    <span class="latency-val">oneDNN Active</span>
+                </div>
+            </div>
+            <div class="glass-card">
+                <i class="fas fa-info-circle"></i> <b>System Tip:</b> Early detection reduces chemical pesticide use by up to 30%, improving Farm ESG Score.
+            </div>
+        </div>
+    </div>
+
+    <div class="chart-card" style="margin-top: 25px;">
+        <h3><i class="fas fa-chart-line"></i> Annual Prediction Growth Trend</h3>
+        <div style="height: 300px;"><canvas id="growthChart"></canvas></div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // 1. Class Distribution (Doughnut)
+    new Chart(document.getElementById('classDistChart'), {
+        type: 'doughnut',
+        data: {
+            labels: ['Early Blight', 'Late Blight', 'Healthy'],
+            datasets: [{
+                data: [34, 28, 38],
+                backgroundColor: ['#f97316', '#ef4444', '#22c55e'],
+                borderWidth: 0
+            }]
+        },
+        options: { 
+            maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom', labels: { color: '#888' } } }
+        }
+    });
+
+    // 2. Confidence Bar Chart
+    new Chart(document.getElementById('confCompChart'), {
+        type: 'bar',
+        data: {
+            labels: ['Early Blight', 'Late Blight', 'Healthy'],
+            datasets: [{
+                label: 'Confidence (%)',
+                data: [93.2, 90.8, 97.4],
+                backgroundColor: ['#f97316', '#ef4444', '#22c55e'],
+                borderRadius: 5
+            }]
+        },
+        options: {
+            maintainAspectRatio: false,
+            scales: {
+                y: { min: 80, max: 100, grid: { color: '#222' }, ticks: { color: '#555' } },
+                x: { grid: { display: false }, ticks: { color: '#555' } }
+            },
+            plugins: { legend: { display: false } }
+        }
+    });
+
+    // 3. Green AI (Scatter Chart)
+    new Chart(document.getElementById('greenAiChart'), {
+        type: 'scatter',
+        data: {
+            datasets: [{
+                label: 'Efficiency Nodes',
+                data: [{x: 10, y: 85}, {x: 15, y: 88}, {x: 20, y: 92}, {x: 25, y: 96.8}],
+                backgroundColor: '#22c55e',
+                pointRadius: 6
+            }]
+        },
+        options: {
+            maintainAspectRatio: false,
+            scales: {
+                x: { title: { display: true, text: 'Energy (kWh)', color: '#555' }, grid: { color: '#222' } },
+                y: { title: { display: true, text: 'Accuracy (%)', color: '#555' }, grid: { color: '#222' } }
+            }
+        }
+    });
+
+    // 4. Growth Trend (Line Chart)
+    new Chart(document.getElementById('growthChart'), {
+        type: 'line',
+        data: {
+            labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+            datasets: [{
+                data: [50, 120, 180, 250, 310, 400, 520, 680, 800, 950, 1100, 1247],
+                borderColor: '#22c55e',
+                backgroundColor: 'rgba(34, 197, 94, 0.1)',
+                fill: true,
+                tension: 0.4
+            }]
+        },
+        options: {
+            maintainAspectRatio: false,
+            scales: {
+                y: { grid: { color: '#222' }, ticks: { color: '#555' } },
+                x: { grid: { display: false }, ticks: { color: '#555' } }
+            },
+            plugins: { legend: { display: false } }
+        }
+    });
+});
+</script>
+
+{% endblock %}

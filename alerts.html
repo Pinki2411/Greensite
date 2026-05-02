@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block content %}
+
+<style>
+    .alerts-container { max-width: 900px; margin: auto; }
+    
+    /* Advisory Form Styling */
+    .advisory-card {
+        background: #111;
+        padding: 30px;
+        border-radius: 12px;
+        border: 1px solid #22c55e;
+        margin-bottom: 40px;
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+    }
+
+    .advisory-card h3 { color: #22c55e; margin-top: 0; margin-bottom: 5px; }
+
+    .input-row { display: flex; gap: 15px; }
+    
+    .custom-input {
+        background: #000;
+        border: 1px solid #333;
+        color: white;
+        padding: 12px;
+        border-radius: 8px;
+        font-size: 0.9rem;
+        flex: 1;
+    }
+
+    .custom-textarea {
+        background: #000;
+        border: 1px solid #333;
+        color: white;
+        padding: 12px;
+        border-radius: 8px;
+        font-size: 0.9rem;
+        width: 100%;
+        height: 100px;
+        resize: vertical;
+        box-sizing: border-box;
+    }
+
+    .broadcast-btn {
+        background: #22c55e;
+        color: black;
+        border: none;
+        padding: 14px 30px;
+        border-radius: 8px;
+        font-weight: bold;
+        cursor: pointer;
+        font-size: 1rem;
+        transition: 0.3s;
+    }
+
+    .broadcast-btn:hover { background: #1eb050; transform: translateY(-2px); }
+
+    /* Alert Feed Styling */
+    .alert-feed-item {
+        background: #0a0a0a;
+        border-left: 5px solid #f97316;
+        padding: 25px;
+        border-radius: 10px;
+        margin-bottom: 20px;
+        border-top: 1px solid #222;
+        border-right: 1px solid #222;
+        border-bottom: 1px solid #222;
+    }
+
+    .alert-header { display: flex; justify-content: space-between; align-items: baseline; }
+    .alert-title { margin: 0; color: #eee; font-size: 1.2rem; }
+    .alert-time { color: #444; font-size: 0.8rem; }
+    .alert-msg { color: #888; margin: 15px 0; line-height: 1.6; }
+    .alert-meta { color: #22c55e; font-size: 0.8rem; font-weight: bold; display: flex; gap: 15px; }
+</style>
+
+<div class="alerts-container">
+    <div class="header-section">
+        <h1 style="font-size: 2rem;"><i class="fas fa-bullhorn" style="color:#22c55e; margin-right: 10px;"></i> Alerts & Advisory</h1>
+        <p style="color: #666; margin-bottom: 30px;">Official communication channel for crop protection and regional updates.</p>
+    </div>
+
+    {% if session.role == 'agro' %}
+    <div class="advisory-card">
+        <h3><i class="fas fa-plus-circle"></i> Issue New Farmer Advisory</h3>
+        <form id="alertForm" style="display: flex; flex-direction: column; gap: 15px;">
+            <div class="input-row">
+                <input type="text" name="title" class="custom-input" placeholder="Topic (e.g. Nashik Outbreak Alert)" required>
+                <input type="text" name="region" class="custom-input" placeholder="Target Region (e.g. North Maharashtra)" required>
+            </div>
+            <textarea name="message" class="custom-textarea" placeholder="Enter details and treatment protocol here..." required></textarea>
+            <button type="submit" class="broadcast-btn">Broadcast Now</button>
+        </form>
+    </div>
+    {% endif %}
+
+    <div style="display: flex; flex-direction: column;">
+        <h2 style="font-size: 1.2rem; color: #eee; margin-bottom: 20px;">Live Advisory Feed</h2>
+        {% for alert in alerts %}
+        <div class="alert-feed-item">
+            <div class="alert-header">
+                <h3 class="alert-title">{{ alert.title }}</h3>
+                <span class="alert-time">{{ alert.timestamp }}</span>
+            </div>
+            <p class="alert-msg">{{ alert.message }}</p>
+            <div class="alert-meta">
+                <span><i class="fas fa-map-marker-alt"></i> Region: {{ alert.region }}</span>
+                <span><i class="fas fa-user-shield"></i> By: {{ alert.sender }}</span>
+            </div>
+        </div>
+        {% else %}
+        <div style="text-align: center; padding: 50px; color: #444;">
+            <i class="fas fa-comment-slash" style="font-size: 3rem; margin-bottom: 15px;"></i>
+            <p>No active alerts at the moment.</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<script>
+document.getElementById('alertForm')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const res = await fetch('/send-alert', { method: 'POST', body: fd });
+    const data = await res.json();
+    if(data.success) { 
+        alert("Alert Broadcasted Successfully!"); 
+        location.reload(); 
+    } else {
+        alert("Error broadcasting alert.");
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h1>👨‍🌾 Farmer Dashboard</h1>
+
+<input type="text" id="location" placeholder="Location">
+<input type="text" id="region" placeholder="Region">
+
+<input type="file" id="file">
+
+<button onclick="upload()">Detect</button>
+
+<h2 id="result"></h2>
+
+<script>
+async function upload() {
+    let file = document.getElementById('file').files[0];
+
+    let fd = new FormData();
+    fd.append("image", file);
+    fd.append("location", document.getElementById('location').value);
+    fd.append("region", document.getElementById('region').value);
+
+    let res = await fetch('/predict', {method:'POST', body:fd});
+    let data = await res.json();
+
+    document.getElementById('result').innerText =
+        data.class + " (" + data.confidence + "%)";
+}
+</script>
+
+{% endblock %}

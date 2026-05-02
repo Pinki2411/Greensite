@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h1>🧠 Agronomist Dashboard</h1>
+
+<canvas id="chart"></canvas>
+
+<div id="alerts"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+async function load() {
+
+    let res = await fetch('/agro-stats');
+    let data = await res.json();
+
+    let labels = data.map(d => d._id.region + "-" + d._id.disease);
+    let values = data.map(d => d.count);
+
+    new Chart(document.getElementById('chart'), {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [{data: values}]
+        }
+    });
+
+    let a = await fetch('/alerts-data');
+    let alerts = await a.json();
+
+    let html = "";
+    alerts.forEach(x => {
+        if(x.count > 5 && x._id !== "Healthy"){
+            html += `<p>⚠️ ${x._id} spreading (${x.count})</p>`;
+        }
+    });
+
+    document.getElementById('alerts').innerHTML = html;
+}
+
+load();
+</script>
+
+{% endblock %}

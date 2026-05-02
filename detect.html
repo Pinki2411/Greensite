@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% block content %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+<style>
+    :root { --card-bg: #111111; --border-subtle: #222222; --text-dim: #666666; }
+    .detection-container { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 20px; width: 100%; }
+    .panel-card { background: var(--card-bg); border: 1px solid var(--border-subtle); border-radius: 8px; padding: 24px; min-height: 400px; display: flex; flex-direction: column; }
+    .panel-header { font-size: 0.85rem; font-weight: 600; color: #eee; margin-bottom: 20px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .upload-area { border: 1px dashed #333; border-radius: 6px; flex-grow: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; transition: background 0.3s; }
+    .upload-area:hover { background: #151515; }
+    .placeholder-text { color: var(--text-dim); text-align: center; font-size: 0.8rem; }
+    .input-field { width: 100%; background: #000; border: 1px solid #333; color: #fff; padding: 10px; border-radius: 4px; margin-bottom: 15px; font-size: 0.8rem; }
+    #inferenceContent { display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100%; color: var(--text-dim); }
+</style>
+
+<div class="header-section" style="padding-left: 20px;">
+    <h1 style="font-size: 1.4rem; margin-bottom: 5px;"><i class="fas fa-microscope" style="color: #4facfe;"></i> Disease Detection</h1>
+    <p style="color: var(--text-dim); font-size: 0.8rem;">Neural inference for precision plant pathology and automated reporting</p>
+</div>
+
+<div class="detection-container">
+    <div class="panel-card">
+        <div class="panel-header">Specimen Input</div>
+        <label style="color: var(--text-dim); font-size: 0.7rem; margin-bottom: 5px;">Farm / Plot Location</label>
+        <input type="text" id="farmLoc" class="input-field" placeholder="e.g. Northern Sector, Plot B-12">
+        <input type="text" id="farmRegion" class="input-field" placeholder="Region (e.g. Mumbai)">
+        
+        <div id="dropZone" class="upload-area" onclick="document.getElementById('fileInput').click()">
+            <div id="uploadUi">
+                <i class="fas fa-cloud-upload-alt" style="font-size: 2rem; color: #444; margin-bottom: 15px;"></i>
+                <div class="placeholder-text">Drag & Drop Specimen or Click to Browse</div>
+            </div>
+            <img id="preview" style="display:none; max-width: 100%; max-height: 300px; border-radius: 4px;">
+            <input type="file" id="fileInput" hidden accept="image/*" onchange="handleFileSelect(this)">
+        </div>
+    </div>
+
+    <div class="panel-card">
+        <div class="panel-header">Inference Output</div>
+        <div id="inferenceContent">
+            <div id="awaitingSpecimen">
+                <i class="fas fa-brain" style="font-size: 2rem; color: #222; margin-bottom: 15px;"></i>
+                <div class="placeholder-text">Awaiting Specimen for Analysis...</div>
+            </div>
+
+            <div id="resultDisplay" style="display:none; width: 100%;">
+                <div style="display: flex; justify-content: space-between; align-items: baseline;">
+                    <h2 id="resClass" style="margin:0; font-size: 1.8rem;">Analyzing...</h2>
+                    <span id="resConf" style="color: #22c55e; font-weight: bold;">0%</span>
+                </div>
+                <div style="width: 100%; height: 4px; background: #222; border-radius: 2px; margin: 15px 0 25px 0;">
+                    <div id="confBar" style="width: 0%; height: 100%; background: #22c55e; transition: width 1s;"></div>
+                </div>
+
+                <div style="background: #161616; border-left: 3px solid #22c55e; padding: 15px; border-radius: 4px; margin-bottom: 15px;">
+                    <div style="color: #22c55e; font-size: 0.75rem; font-weight: bold; margin-bottom: 5px; text-transform: uppercase;">Treatment Protocol</div>
+                    <p id="resTreatment" style="color: #aaa; font-size: 0.85rem; margin: 0; line-height: 1.5;"></p>
+                </div>
+
+                <button onclick="generatePDF()" id="pdfBtn" style="width: 100%; background: #22c55e; color: #000; border: none; padding: 12px; border-radius: 4px; font-weight: bold; cursor: pointer; margin-top: 10px;">
+                    Download Report
+                </button>
+                <button onclick="window.location.reload()" style="width: 100%; background: transparent; color: #666; border: 1px solid #333; padding: 10px; border-radius: 4px; margin-top: 10px; cursor: pointer; font-size: 0.8rem;">
+                    Reset Analysis
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="pdfTemplate" style="display:none; padding:40px; background:white; color:black; font-family: sans-serif;">
+    <h1 style="border-bottom: 2px solid #22c55e; padding-bottom: 10px; color: #111;">GreenSight Pathology Report</h1>
+    <p><strong>Location:</strong> <span id="pdfLoc"></span> | <strong>Date:</strong> <span id="pdfDate"></span></p>
+    <div style="text-align: center; margin: 20px 0;">
+        <img id="pdfImg" style="max-width: 300px; border: 1px solid #ddd;">
+    </div>
+    <h2>Diagnosis: <span id="pdfClass"></span></h2>
+    <p>Confidence: <span id="pdfConf"></span></p>
+    <div style="margin-top:20px;">
+        <h4 style="color:#22c55e;">RECOMMENDED TREATMENT</h4>
+        <p id="pdfTreatment"></p>
+    </div>
+</div>
+
+<script>
+async function handleFileSelect(input) {
+    if (input.files && input.files[0]) {
+        const file = input.files[0];
+        document.getElementById('uploadUi').style.display = 'none';
+        const preview = document.getElementById('preview');
+        preview.src = URL.createObjectURL(file);
+        preview.style.display = 'block';
+
+        document.getElementById('awaitingSpecimen').style.display = 'none';
+        document.getElementById('resultDisplay').style.display = 'block';
+        document.getElementById('resClass').innerText = "Analyzing...";
+
+        const formData = new FormData();
+        formData.append("image", file);
+        formData.append("location", document.getElementById('farmLoc').value || "Not Specified");
+        formData.append("region", document.getElementById('farmRegion').value || "Not Specified");
+
+        try {
+            const res = await fetch('/predict', { method: 'POST', body: formData });
+            const data = await res.json();
+            
+            document.getElementById('resClass').innerText = data.class;
+            document.getElementById('resConf').innerText = data.confidence + "%";
+            document.getElementById('resTreatment').innerText = data.treatment;
+            
+            const bar = document.getElementById('confBar');
+            setTimeout(() => { bar.style.width = data.confidence + "%"; }, 100);
+
+            if(data.class.toLowerCase().includes("healthy")) {
+                document.getElementById('resClass').style.color = "#22c55e";
+                bar.style.background = "#22c55e";
+            } else {
+                document.getElementById('resClass').style.color = "#ef4444";
+                bar.style.background = "#ef4444";
+            }
+        } catch (e) {
+            document.getElementById('resClass').innerText = "Server Error";
+        }
+    }
+}
+
+function generatePDF() {
+    const element = document.getElementById('pdfTemplate');
+    const previewSrc = document.getElementById('preview').src;
+    const pdfImg = document.getElementById('pdfImg');
+
+    document.getElementById('pdfDate').innerText = new Date().toLocaleString();
+    document.getElementById('pdfLoc').innerText = document.getElementById('farmLoc').value || "Plot B-12";
+    document.getElementById('pdfClass').innerText = document.getElementById('resClass').innerText;
+    document.getElementById('pdfConf').innerText = document.getElementById('resConf').innerText;
+    document.getElementById('pdfTreatment').innerText = document.getElementById('resTreatment').innerText;
+    
+    // CRITICAL FIX: Image load hone ka wait karo blank PDF se bachne ke liye
+    pdfImg.src = previewSrc;
+    element.style.display = 'block';
+
+    pdfImg.onload = function() {
+        const opt = {
+            margin: 0.5,
+            filename: 'GreenSight_Report.pdf',
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: { scale: 2, useCORS: true },
+            jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' }
+        };
+        html2pdf().from(element).set(opt).save().then(() => {
+            element.style.display = 'none';
+        });
+    };
+}
+</script>
+{% endblock %}
